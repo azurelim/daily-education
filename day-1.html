@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Long Is a Day? — gvc.my.id</title>
+<meta name="description" id="metaDesc" content="Spin the Earth once against the stars and find out why that is not quite a day: the sidereal day, the solar day, and the missing 3 minutes 56 seconds.">
+<style>
+:root{--bg:#f5f3ee;--ink:#1f1d1a;--dim:#6b665e;--line:#ddd8cf;--panel:#fffefb;--acc:#c2410c}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+main{max-width:920px;margin:0 auto;padding:26px 16px 56px}
+.kicker{font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3em;text-transform:uppercase;color:var(--dim)}
+h1{font:800 clamp(32px,7vw,56px)/1.05 Georgia,"Times New Roman",serif;margin:10px 0 10px;letter-spacing:-.02em}
+h1 i{font-style:normal;color:var(--acc)}
+.lede{color:var(--dim);max-width:64ch;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.stage{background:#0b1020;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+canvas{display:block;width:100%;height:460px}
+@media (max-width:760px){canvas{height:380px}}
+.side{display:grid;gap:10px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.boxT{font:700 11px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 8px}
+.ctl{display:grid;gap:8px}
+button{font:600 14px/1.25 inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;transition:background .12s,border-color .12s}
+button:hover:not(:disabled){border-color:var(--acc);background:#fff7ed}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button small{display:block;font:600 12px/1.3 ui-monospace,Menlo,monospace;color:var(--dim);margin-top:3px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{text-align:center;font:700 13px/1.2 ui-monospace,Menlo,monospace;padding:9px 4px}
+.seg button[aria-pressed="true"]{background:#ffedd5;border-color:#fb923c}
+.note{font-size:12.5px;line-height:1.45;color:var(--dim);margin:8px 0 0}
+.rd{margin:0;display:grid;gap:8px}
+.rd div{display:grid;gap:1px}
+.rd dt{font-size:12.5px;color:var(--dim)}
+.rd dd{margin:0;font:700 15px/1.3 ui-monospace,Menlo,monospace}
+.status{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);min-height:3.2em}
+.learn{margin-top:16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:14px 16px}
+.learn h2{font:700 11px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#9a3412;margin:0 0 8px}
+.learn p{margin:0 0 10px;font-size:15px}
+.quiz{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px;margin-top:6px}
+.quiz label{flex:1 1 100%}
+.quiz input{width:120px;font:600 15px/1.2 ui-monospace,Menlo,monospace;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+.quiz button{text-align:center}
+.qres{margin:8px 0 0;font-size:15px;font-weight:600;min-height:1.4em}
+.qres.ok{color:#15803d}.qres.bad{color:#b91c1c}
+footer{margin-top:28px;color:var(--dim);font-size:14px}
+/* pemilih bahasa: di luar alur dokumen, sudut kanan atas */
+.lang{position:absolute;top:10px;right:10px;z-index:5}
+@media (max-width:640px){ main{padding-top:56px} }
+.lang select{-webkit-appearance:none;appearance:none;max-width:100%;
+  font:600 13px/1.2 ui-sans-serif,system-ui,sans-serif;color:var(--ink);background-color:var(--panel);
+  border:1px solid var(--line);border-radius:8px;padding:8px 30px 8px 11px;cursor:pointer;touch-action:manipulation;
+  background-image:linear-gradient(45deg,#0000 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,#0000 50%);
+  background-position:right 15px center,right 10px center;background-size:5px 5px;background-repeat:no-repeat}
+.lang select:hover{border-color:var(--acc)}
+.lang select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lang option{color:var(--ink);background:var(--panel)}
+</style>
+</head>
+<body>
+<nav class="lang" id="lang" aria-label="Language"></nav>
+<main>
+  <div class="kicker" data-i="kicker"></div>
+  <h1 data-h="h1"></h1>
+  <p class="lede" data-i="lede"></p>
+
+  <div class="grid">
+    <div class="stage"><canvas id="cv" role="img" data-l="cvL"></canvas></div>
+    <div class="side">
+      <div class="box">
+        <p class="boxT" data-i="ctlT"></p>
+        <div class="ctl">
+          <button id="bSid" type="button"><span data-i="bSid"></span><small data-i="bSidS"></small></button>
+          <button id="bSol" type="button"><span data-i="bSol"></span><small data-i="bSolS"></small></button>
+          <button id="bDay" type="button"><span data-i="bDay"></span><small data-i="bDayS"></small></button>
+          <button id="bRes" type="button" data-i="bRes"></button>
+        </div>
+      </div>
+      <div class="box">
+        <p class="boxT" data-i="exT"></p>
+        <div class="seg" id="seg">
+          <button type="button" data-k="1" data-i="ex1"></button>
+          <button type="button" data-k="10">×10</button>
+          <button type="button" data-k="30">×30</button>
+        </div>
+        <p class="note" data-i="exNote"></p>
+      </div>
+      <div class="box">
+        <p class="boxT" data-i="rdT"></p>
+        <dl class="rd">
+          <div><dt data-i="tL"></dt><dd id="tV"></dd></div>
+          <div><dt data-i="rL"></dt><dd id="rV"></dd></div>
+          <div><dt data-i="oL"></dt><dd id="oV"></dd></div>
+          <div><dt data-i="dL"></dt><dd id="dV"></dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <section class="learn">
+    <h2 data-i="learnT"></h2>
+    <p data-h="l1"></p>
+    <p data-h="l2"></p>
+    <p data-h="l3"></p>
+    <p data-h="l4"></p>
+    <div class="quiz"><label for="q" data-i="qL"></label><input id="q" inputmode="decimal" autocomplete="off"><button id="bQ" type="button" data-i="qB"></button></div>
+    <p class="qres" id="qRes" aria-live="polite"></p>
+  </section>
+  <footer data-i="footer"></footer>
+</main>
+
+<script>
+(function(){
+'use strict';
+/* ===== 1. KAMUS ===== */
+var T={
+'en':{name:"English",lang:'en',loc:'en-US',
+  title:"How Long Is a Day? — gvc.my.id",
+  desc:"Spin the Earth once against the stars and find out why that is not quite a day: the sidereal day, the solar day, and the missing 3 minutes 56 seconds.",
+  kicker:"Day 1",
+  h1:"How long is <i>a day</i>?",
+  lede:"Twenty-four hours, says every clock. But Earth finishes one full turn in less time than that. Spin it yourself, watch where the Sun and a distant star end up, and find the 3 minutes 56 seconds that every day quietly adds.",
+  cvL:"View from above Earth's North Pole: the Sun, Earth on its orbit, a person on the equator, and the directions to the Sun and to a distant star",
+  ctlT:"Spin the Earth",
+  bSid:"Spin 360°, measured against the stars",bSidS:"23 h 56 min 4 s",
+  bSol:"Keep turning until the Sun is overhead",bSolS:"+3 min 56 s",
+  bDay:"Run one whole day, noon to noon",bDayS:"24 h",
+  bRes:"Reset",
+  exT:"Drawing scale for Earth's daily step along its orbit",
+  ex1:"×1 true",
+  exNote:"At true scale the step is under 1°, hard to see. At ×10 and ×30 only the drawing is enlarged; all times and the numbers below stay real.",
+  rdT:"Readings",
+  tL:"Time since last noon",
+  rL:"Earth has turned (against the stars)",
+  oL:"Earth has moved along its orbit (today)",
+  dL:"Days completed",
+  hmsF:function(h,m,s){return h+' h '+m+' min '+s+' s';},
+  sunC:"Sun",starC:"to a distant star",youC:"you",orbC:"Earth's orbit (not to scale)",
+  init:"It is exactly noon for you, on the equator: the Sun is straight overhead, and a very distant star happens to sit in the same direction. Press “Spin 360°”.",
+  sidS:"Earth has turned exactly once against the stars: the distant star is straight overhead again after 23 h 56 min 4 s. But the Sun is not. While Earth spun, it also moved along its orbit, so the Sun now sits a little further round, about 0.98° away.",
+  solF:function(n){return 'Noon again. Turning that last little bit took 3 min 56 s, making 24 h in total. That is a solar day, and it is the one our clocks count. Days completed: '+n+'.';},
+  dayF:function(n){return 'One solar day, noon to noon: 24 h. Against the stars Earth actually turned 360.99°, a little more than one full turn. Days completed: '+n+'.';},
+  resS:"Back to the first noon.",
+  learnT:"What you are actually learning",
+  l1:"<b>Two kinds of day.</b> A <i>sidereal day</i> is one full turn of Earth measured against the distant stars: 23 h 56 min 4 s. A <i>solar day</i> runs from one noon to the next, when the Sun is highest: on average 24 h, or 86,400 seconds. Our clocks follow the solar day, because our lives follow the Sun.",
+  l2:"<b>Why they differ.</b> Earth goes round the Sun once in about 365.24 days, so each day it moves about 360° ÷ 365.24 ≈ 0.986° along its orbit, in the same direction it spins. To bring the Sun back overhead, Earth must turn that little bit extra, and at about 4 minutes per degree that takes about 3 min 56 s. Over a whole year the extra bits add up to one complete turn: Earth spins about 366.24 times against the stars, but sees only about 365.24 sunrises. The 24 h is an average: because Earth's orbit is an ellipse and its axis is tilted, real noon-to-noon days vary through the year by up to about half a minute.",
+  l3:"<b>You can see it in the night sky.</b> Stars keep sidereal time, so each night any given star reaches the same spot in the sky about 3 min 56 s earlier than the night before. In a month that adds up to about two hours: a constellation that is high in the sky at 9 pm will be there at about 7 pm a month later. That is why the stars you see in the evening change through the year.",
+  l4:"<b>Even 86,400 seconds is not fixed.</b> Since 1967 the second has been defined by atomic clocks: 9,192,631,770 periods of the radiation from a caesium-133 atom. Earth is far less steady. Tides raised by the Moon slowly brake its spin, and records of ancient eclipses show the day has lengthened by roughly 1.8 milliseconds per century on average, though not smoothly. To keep clock time in step with the Sun, 27 leap seconds were added between 1972 and 2016; in 2022 the world's measurement authority (the CGPM) decided to stop adding them by 2035.",
+  qL:"Try it: a star rises about 3 min 56 s earlier each night. After 30 nights, about how many minutes earlier is that?",
+  qB:"Check",
+  qE:"Type a number. Hint: 3 min 56 s is 236 seconds.",
+  qOk:"Correct: 30 × 236 s = 7,080 s = 118 min, almost exactly two hours.",
+  qW:function(v){return v+' is not quite it. Work out 30 × 236 seconds, then divide by 60.';},
+  footer:"gvc.my.id · Grow, Vision, Create · Day 1. By tomorrow's page, Earth will have turned 360.99°: just a little more than once."},
+'id':{name:"Indonesia",lang:'id',loc:'id-ID',
+  title:"Berapa Lama Satu Hari? — gvc.my.id",
+  desc:"Putar Bumi satu kali terhadap bintang dan temukan mengapa itu belum genap satu hari: hari sideris, hari matahari, dan 3 menit 56 detik yang hilang.",
+  kicker:"Hari ke-1",
+  h1:"Berapa lama <i>satu hari</i>?",
+  lede:"Dua puluh empat jam, kata semua jam. Tetapi Bumi menyelesaikan satu putaran penuh dalam waktu yang lebih singkat. Putar sendiri, lihat ke mana Matahari dan sebuah bintang jauh berakhir, lalu temukan 3 menit 56 detik yang diam-diam ditambahkan setiap hari.",
+  cvL:"Tampak dari atas Kutub Utara Bumi: Matahari, Bumi pada orbitnya, seseorang di khatulistiwa, serta arah ke Matahari dan ke sebuah bintang jauh",
+  ctlT:"Putar Bumi",
+  bSid:"Putar 360°, diukur terhadap bintang",bSidS:"23 jam 56 menit 4 detik",
+  bSol:"Terus putar sampai Matahari tepat di atas",bSolS:"+3 menit 56 detik",
+  bDay:"Jalankan satu hari penuh, tengah hari ke tengah hari",bDayS:"24 jam",
+  bRes:"Ulang",
+  exT:"Skala gambar untuk langkah harian Bumi di orbitnya",
+  ex1:"×1 asli",
+  exNote:"Pada skala asli langkahnya kurang dari 1°, sulit dilihat. Pada ×10 dan ×30 hanya gambarnya yang diperbesar; semua waktu dan angka di bawah tetap nyata.",
+  rdT:"Bacaan",
+  tL:"Waktu sejak tengah hari terakhir",
+  rL:"Bumi telah berputar (terhadap bintang)",
+  oL:"Bumi telah bergeser di orbitnya (hari ini)",
+  dL:"Hari yang selesai",
+  hmsF:function(h,m,s){return h+' jam '+m+' menit '+s+' detik';},
+  sunC:"Matahari",starC:"ke bintang jauh",youC:"Anda",orbC:"orbit Bumi (tidak sesuai skala)",
+  init:"Tepat tengah hari bagi Anda di khatulistiwa: Matahari tepat di atas kepala, dan sebuah bintang yang sangat jauh kebetulan berada di arah yang sama. Tekan “Putar 360°”.",
+  sidS:"Bumi sudah berputar tepat satu kali terhadap bintang: bintang jauh itu kembali tepat di atas kepala setelah 23 jam 56 menit 4 detik. Tetapi Matahari belum. Sambil berputar, Bumi juga bergeser di orbitnya, jadi Matahari kini sedikit bergeser, sekitar 0,98°.",
+  solF:function(n){return 'Tengah hari lagi. Memutar sedikit tambahan itu butuh 3 menit 56 detik, jadi totalnya 24 jam. Itulah hari matahari, hari yang dihitung jam kita. Hari yang selesai: '+n+'.';},
+  dayF:function(n){return 'Satu hari matahari, dari tengah hari ke tengah hari: 24 jam. Terhadap bintang, Bumi sebenarnya berputar 360,99°, sedikit lebih dari satu putaran penuh. Hari yang selesai: '+n+'.';},
+  resS:"Kembali ke tengah hari pertama.",
+  learnT:"Yang sebenarnya sedang Anda pelajari",
+  l1:"<b>Dua macam hari.</b> <i>Hari sideris</i> adalah satu putaran penuh Bumi diukur terhadap bintang-bintang jauh: 23 jam 56 menit 4 detik. <i>Hari matahari</i> berlangsung dari satu tengah hari ke tengah hari berikutnya, saat Matahari paling tinggi: rata-rata 24 jam, atau 86.400 detik. Jam kita mengikuti hari matahari, karena hidup kita mengikuti Matahari.",
+  l2:"<b>Mengapa berbeda.</b> Bumi mengelilingi Matahari sekali dalam sekitar 365,24 hari, jadi setiap hari ia bergeser sekitar 360° ÷ 365,24 ≈ 0,986° di orbitnya, searah dengan putarannya. Agar Matahari kembali tepat di atas, Bumi harus berputar sedikit lagi, dan dengan sekitar 4 menit per derajat itu butuh sekitar 3 menit 56 detik. Dalam setahun, sisa-sisa kecil itu menjadi satu putaran utuh: Bumi berputar sekitar 366,24 kali terhadap bintang, tetapi hanya mengalami sekitar 365,24 kali matahari terbit. Angka 24 jam adalah rata-rata: karena orbit Bumi berbentuk elips dan porosnya miring, panjang hari dari tengah hari ke tengah hari berubah sepanjang tahun hingga sekitar setengah menit.",
+  l3:"<b>Terlihat di langit malam.</b> Bintang mengikuti waktu sideris, jadi setiap malam sebuah bintang mencapai titik yang sama di langit sekitar 3 menit 56 detik lebih awal daripada malam sebelumnya. Dalam sebulan jumlahnya sekitar dua jam: rasi yang tinggi di langit pukul 21.00 akan berada di sana sekitar pukul 19.00 sebulan kemudian. Itulah sebabnya bintang yang terlihat pada malam hari berganti sepanjang tahun.",
+  l4:"<b>Bahkan 86.400 detik pun tidak tetap.</b> Sejak 1967 detik didefinisikan oleh jam atom: 9.192.631.770 periode radiasi dari atom sesium-133. Bumi jauh kurang stabil. Pasang surut yang ditimbulkan Bulan perlahan mengerem putarannya, dan catatan gerhana kuno menunjukkan hari telah memanjang rata-rata sekitar 1,8 milidetik per abad, meski tidak secara mulus. Agar waktu jam tetap selaras dengan Matahari, 27 detik kabisat ditambahkan antara 1972 dan 2016; pada 2022 lembaga pengukuran dunia (CGPM) memutuskan untuk berhenti menambahkannya paling lambat 2035.",
+  qL:"Coba: sebuah bintang terbit sekitar 3 menit 56 detik lebih awal setiap malam. Setelah 30 malam, kira-kira berapa menit lebih awal?",
+  qB:"Periksa",
+  qE:"Ketik sebuah angka. Petunjuk: 3 menit 56 detik = 236 detik.",
+  qOk:"Benar: 30 × 236 detik = 7.080 detik = 118 menit, hampir tepat dua jam.",
+  qW:function(v){return v+' belum tepat. Hitung 30 × 236 detik, lalu bagi 60.';},
+  footer:"gvc.my.id · Grow, Vision, Create · Hari ke-1. Saat halaman besok tiba, Bumi sudah berputar 360,99°: sedikit lebih dari sekali."},
+'zh-Hans':{name:"简体中文",lang:'zh-Hans',loc:'zh-CN',
+  title:"一天有多长？— gvc.my.id",
+  desc:"让地球相对恒星转一整圈，看看为什么那还不是一整天：恒星日、太阳日，以及消失的 3 分 56 秒。",
+  kicker:"第 1 天",
+  h1:"一天有<i>多长</i>？",
+  lede:"所有的钟都说是二十四小时。但地球转完整整一圈所用的时间比这还短。亲手转转看，看看太阳和一颗遥远的恒星最后各在哪里，找出每天悄悄多出来的 3 分 56 秒。",
+  cvL:"从地球北极上方俯视：太阳、轨道上的地球、赤道上的一个人，以及指向太阳和指向一颗遥远恒星的方向",
+  ctlT:"转动地球",
+  bSid:"相对恒星转 360°",bSidS:"23 小时 56 分 4 秒",
+  bSol:"继续转，直到太阳在正上方",bSolS:"+3 分 56 秒",
+  bDay:"跑完一整天，从正午到正午",bDayS:"24 小时",
+  bRes:"重置",
+  exT:"地球每天沿轨道前进一步的绘图比例",
+  ex1:"×1 真实",
+  exNote:"按真实比例，这一步不到 1°，很难看清。在 ×10 和 ×30 下只放大图画；所有时间和下面的数字都保持真实。",
+  rdT:"读数",
+  tL:"距上次正午的时间",
+  rL:"地球已转过（相对恒星）",
+  oL:"地球沿轨道已移动（今天）",
+  dL:"已完成的天数",
+  hmsF:function(h,m,s){return h+' 小时 '+m+' 分 '+s+' 秒';},
+  sunC:"太阳",starC:"指向遥远的恒星",youC:"你",orbC:"地球轨道（未按比例）",
+  init:"对赤道上的你来说，现在正是正午：太阳在头顶正上方，一颗非常遥远的恒星恰好也在同一方向。请按“相对恒星转 360°”。",
+  sidS:"地球相对恒星刚好转了一圈：23 小时 56 分 4 秒后，那颗遥远的恒星又回到头顶正上方。可是太阳没有。地球自转的同时也在沿轨道前进，所以太阳现在偏开了一点，大约 0.98°。",
+  solF:function(n){return '又到正午了。多转的这一点用了 3 分 56 秒，合计 24 小时。这就是太阳日，也就是我们的钟所计的那一天。已完成的天数：'+n+'。';},
+  dayF:function(n){return '一个太阳日，从正午到正午：24 小时。相对恒星，地球其实转了 360.99°，比一整圈多一点。已完成的天数：'+n+'。';},
+  resS:"回到第一个正午。",
+  learnT:"你真正在学的东西",
+  l1:"<b>两种“天”。</b><i>恒星日</i>是以遥远的恒星为参照，地球转满一整圈的时间：23 小时 56 分 4 秒。<i>太阳日</i>是从一个正午（太阳最高的时刻）到下一个正午：平均 24 小时，即 86,400 秒。我们的钟跟随太阳日，因为我们的生活跟随太阳。",
+  l2:"<b>为什么不一样。</b>地球大约 365.24 天绕太阳一圈，所以每天沿轨道前进约 360° ÷ 365.24 ≈ 0.986°，方向与自转相同。要让太阳回到正上方，地球必须多转这么一点；按每度约 4 分钟计算，大约需要 3 分 56 秒。一年下来，这些多出来的部分正好凑成一整圈：地球相对恒星自转约 366.24 圈，却只经历约 365.24 次日出。24 小时只是平均值：由于地球轨道是椭圆、自转轴又是倾斜的，实际从正午到正午的长度一年中会变化，最多约半分钟。",
+  l3:"<b>在夜空中就能看到。</b>恒星按恒星时运行，所以任何一颗恒星每晚到达天空中同一位置的时间，都比前一晚早约 3 分 56 秒。一个月累计约两小时：晚上 9 点高挂天空的星座，一个月后大约 7 点就到了那里。这就是傍晚看到的星空一年中不断变化的原因。",
+  l4:"<b>连 86,400 秒也不是固定的。</b>自 1967 年起，秒由原子钟定义：铯-133 原子辐射的 9,192,631,770 个周期。地球则远没有那么稳定。月球引起的潮汐慢慢给地球自转“刹车”，古代日食记录显示，一天的长度平均每世纪约增加 1.8 毫秒，而且并不均匀。为了让钟表时间与太阳保持一致，1972 年至 2016 年间共加入了 27 个闰秒；2022 年，国际计量大会（CGPM）决定最迟在 2035 年停止加入闰秒。",
+  qL:"试试：一颗恒星每晚大约提前 3 分 56 秒升起。30 个晚上后，大约提前多少分钟？",
+  qB:"检查",
+  qE:"请输入一个数字。提示：3 分 56 秒 = 236 秒。",
+  qOk:"正确：30 × 236 秒 = 7,080 秒 = 118 分钟，几乎正好两小时。",
+  qW:function(v){return v+' 还不对。先算 30 × 236 秒，再除以 60。';},
+  footer:"gvc.my.id · Grow, Vision, Create · 第 1 天。到明天的页面出现时，地球已经转了 360.99°：比一圈多一点。"},
+'zh-Hant':{name:"繁體中文",lang:'zh-Hant',loc:'zh-TW',
+  title:"一天有多長？— gvc.my.id",
+  desc:"讓地球相對恆星轉一整圈，看看為什麼那還不是一整天：恆星日、太陽日，以及消失的 3 分 56 秒。",
+  kicker:"第 1 天",
+  h1:"一天有<i>多長</i>？",
+  lede:"所有的鐘都說是二十四小時。但地球轉完整整一圈所用的時間比這還短。親手轉轉看，看看太陽和一顆遙遠的恆星最後各在哪裡，找出每天悄悄多出來的 3 分 56 秒。",
+  cvL:"從地球北極上方俯視：太陽、軌道上的地球、赤道上的一個人，以及指向太陽和指向一顆遙遠恆星的方向",
+  ctlT:"轉動地球",
+  bSid:"相對恆星轉 360°",bSidS:"23 小時 56 分 4 秒",
+  bSol:"繼續轉，直到太陽在正上方",bSolS:"+3 分 56 秒",
+  bDay:"跑完一整天，從正午到正午",bDayS:"24 小時",
+  bRes:"重設",
+  exT:"地球每天沿軌道前進一步的繪圖比例",
+  ex1:"×1 真實",
+  exNote:"按真實比例，這一步不到 1°，很難看清。在 ×10 和 ×30 下只放大圖畫；所有時間和下面的數字都保持真實。",
+  rdT:"讀數",
+  tL:"距上次正午的時間",
+  rL:"地球已轉過（相對恆星）",
+  oL:"地球沿軌道已移動（今天）",
+  dL:"已完成的天數",
+  hmsF:function(h,m,s){return h+' 小時 '+m+' 分 '+s+' 秒';},
+  sunC:"太陽",starC:"指向遙遠的恆星",youC:"你",orbC:"地球軌道（未按比例）",
+  init:"對赤道上的你來說，現在正是正午：太陽在頭頂正上方，一顆非常遙遠的恆星恰好也在同一方向。請按「相對恆星轉 360°」。",
+  sidS:"地球相對恆星剛好轉了一圈：23 小時 56 分 4 秒後，那顆遙遠的恆星又回到頭頂正上方。可是太陽沒有。地球自轉的同時也在沿軌道前進，所以太陽現在偏開了一點，大約 0.98°。",
+  solF:function(n){return '又到正午了。多轉的這一點用了 3 分 56 秒，合計 24 小時。這就是太陽日，也就是我們的鐘所計的那一天。已完成的天數：'+n+'。';},
+  dayF:function(n){return '一個太陽日，從正午到正午：24 小時。相對恆星，地球其實轉了 360.99°，比一整圈多一點。已完成的天數：'+n+'。';},
+  resS:"回到第一個正午。",
+  learnT:"你真正在學的東西",
+  l1:"<b>兩種「天」。</b><i>恆星日</i>是以遙遠的恆星為參照，地球轉滿一整圈的時間：23 小時 56 分 4 秒。<i>太陽日</i>是從一個正午（太陽最高的時刻）到下一個正午：平均 24 小時，即 86,400 秒。我們的鐘跟隨太陽日，因為我們的生活跟隨太陽。",
+  l2:"<b>為什麼不一樣。</b>地球大約 365.24 天繞太陽一圈，所以每天沿軌道前進約 360° ÷ 365.24 ≈ 0.986°，方向與自轉相同。要讓太陽回到正上方，地球必須多轉這麼一點；按每度約 4 分鐘計算，大約需要 3 分 56 秒。一年下來，這些多出來的部分正好湊成一整圈：地球相對恆星自轉約 366.24 圈，卻只經歷約 365.24 次日出。24 小時只是平均值：由於地球軌道是橢圓、自轉軸又是傾斜的，實際從正午到正午的長度一年中會變化，最多約半分鐘。",
+  l3:"<b>在夜空中就能看到。</b>恆星按恆星時運行，所以任何一顆恆星每晚到達天空中同一位置的時間，都比前一晚早約 3 分 56 秒。一個月累計約兩小時：晚上 9 點高掛天空的星座，一個月後大約 7 點就到了那裡。這就是傍晚看到的星空一年中不斷變化的原因。",
+  l4:"<b>連 86,400 秒也不是固定的。</b>自 1967 年起，秒由原子鐘定義：銫-133 原子輻射的 9,192,631,770 個週期。地球則遠沒有那麼穩定。月球引起的潮汐慢慢給地球自轉「煞車」，古代日食紀錄顯示，一天的長度平均每世紀約增加 1.8 毫秒，而且並不均勻。為了讓鐘錶時間與太陽保持一致，1972 年至 2016 年間共加入了 27 個閏秒；2022 年，國際度量衡大會（CGPM）決定最遲在 2035 年停止加入閏秒。",
+  qL:"試試：一顆恆星每晚大約提前 3 分 56 秒升起。30 個晚上後，大約提前多少分鐘？",
+  qB:"檢查",
+  qE:"請輸入一個數字。提示：3 分 56 秒 = 236 秒。",
+  qOk:"正確：30 × 236 秒 = 7,080 秒 = 118 分鐘，幾乎正好兩小時。",
+  qW:function(v){return v+' 還不對。先算 30 × 236 秒，再除以 60。';},
+  footer:"gvc.my.id · Grow, Vision, Create · 第 1 天。到明天的頁面出現時，地球已經轉了 360.99°：比一圈多一點。"},
+'ja':{name:"日本語",lang:'ja',loc:'ja-JP',
+  title:"1日の長さは？ — gvc.my.id",
+  desc:"地球を星に対して1回転させ、それがまだ1日ではない理由を見つけよう：恒星日、太陽日、そして消えた3分56秒。",
+  kicker:"1日目",
+  h1:"1日の<i>長さ</i>は？",
+  lede:"どの時計も24時間だと言います。でも地球は、それより短い時間で1回転を終えます。自分で回して、太陽と遠くの星がどこに来るかを見て、毎日こっそり足されている3分56秒を見つけましょう。",
+  cvL:"地球の北極の上から見た図：太陽、軌道上の地球、赤道にいる人、そして太陽と遠くの星への方向",
+  ctlT:"地球を回す",
+  bSid:"星に対して360°回す",bSidS:"23時間56分4秒",
+  bSol:"太陽が真上に来るまで回し続ける",bSolS:"+3分56秒",
+  bDay:"正午から正午まで1日を通して回す",bDayS:"24時間",
+  bRes:"リセット",
+  exT:"地球が1日に軌道上を進む量の描画倍率",
+  ex1:"×1 実寸",
+  exNote:"実寸だと1°未満でほとんど見えません。×10と×30では図だけを拡大しています。時間と下の数値はすべて実際の値です。",
+  rdT:"測定値",
+  tL:"前回の正午からの時間",
+  rL:"地球が回った角度（星に対して）",
+  oL:"地球が軌道上を進んだ角度（今日）",
+  dL:"終わった日数",
+  hmsF:function(h,m,s){return h+'時間'+m+'分'+s+'秒';},
+  sunC:"太陽",starC:"遠くの星の方向",youC:"あなた",orbC:"地球の軌道（縮尺は正確ではありません）",
+  init:"赤道にいるあなたにとって、今はちょうど正午です。太陽は真上にあり、とても遠くの星もたまたま同じ方向にあります。「星に対して360°回す」を押してください。",
+  sidS:"地球は星に対してちょうど1回転しました。23時間56分4秒たって、遠くの星はまた真上に戻りました。でも太陽は違います。地球は自転しながら軌道上も進んだので、太陽は少しずれて、約0.98°離れています。",
+  solF:function(n){return 'また正午です。この少しを余分に回るのに3分56秒かかり、合計24時間になりました。これが太陽日で、私たちの時計が数えている1日です。終わった日数：'+n+'。';},
+  dayF:function(n){return '正午から正午までの1太陽日：24時間。星に対しては、地球は実際には360.99°、1回転より少し多く回っています。終わった日数：'+n+'。';},
+  resS:"最初の正午に戻りました。",
+  learnT:"あなたが本当に学んでいること",
+  l1:"<b>2種類の1日。</b><i>恒星日</i>は、遠くの星を基準にして地球がちょうど1回転する時間で、23時間56分4秒です。<i>太陽日</i>は、ある正午（太陽がいちばん高くなる時刻）から次の正午までで、平均24時間、つまり86,400秒です。私たちの時計は太陽日に従っています。私たちの暮らしが太陽に従っているからです。",
+  l2:"<b>なぜ違うのか。</b>地球は約365.24日で太陽のまわりを1周するので、1日に軌道上を約360° ÷ 365.24 ≈ 0.986°進みます。向きは自転と同じです。太陽をまた真上に戻すには、地球はその分だけ余分に回らなければならず、1°あたり約4分なので、約3分56秒かかります。1年分の余りを合わせると、ちょうど1回転になります。地球は星に対して約366.24回自転しますが、日の出は約365.24回しか迎えません。24時間は平均値です。地球の軌道は楕円で、地軸も傾いているため、実際の正午から正午までの長さは1年の間に最大で約30秒変わります。",
+  l3:"<b>夜空でも確かめられます。</b>星は恒星時に従って動くので、どの星も、空の同じ位置に来る時刻が毎晩約3分56秒ずつ早くなります。1か月では約2時間になります。午後9時に空高く見える星座は、1か月後には午後7時ごろに同じ位置に来ます。夕方に見える星空が1年を通して変わっていくのはこのためです。",
+  l4:"<b>86,400秒でさえ一定ではありません。</b>1967年から、秒は原子時計で定義されています。セシウム133原子が出す放射の9,192,631,770周期です。地球はそれよりずっと不安定です。月が起こす潮汐が自転に少しずつブレーキをかけていて、古代の日食の記録からは、1日の長さが平均して100年あたり約1.8ミリ秒長くなってきたことがわかります。ただし、その変化は一様ではありません。時計の時刻を太陽に合わせるため、1972年から2016年までに27回のうるう秒が加えられました。2022年、国際度量衡総会（CGPM）は、遅くとも2035年までにうるう秒の挿入をやめることを決めました。",
+  qL:"やってみよう：ある星は毎晩約3分56秒早く昇ります。30晩後には、約何分早くなるでしょう？",
+  qB:"確認",
+  qE:"数字を入力してください。ヒント：3分56秒 = 236秒。",
+  qOk:"正解：30 × 236秒 = 7,080秒 = 118分。ほぼちょうど2時間です。",
+  qW:function(v){return v+'ではありません。30 × 236秒を計算して、60で割りましょう。';},
+  footer:"gvc.my.id · Grow, Vision, Create · 1日目。明日のページが来るころには、地球は360.99°、1回転より少しだけ多く回っています。"}
+};
+var D=T.en;
+
+/* ===== 2. MODEL (semua waktu dalam detik nyata) ===== */
+var $=function(id){return document.getElementById(id);};
+var PI=Math.PI, TAU=2*PI;
+var TSOL=86400, YEAR=365.2422, TYR=YEAR*TSOL;
+var TSID=TSOL*YEAR/(YEAR+1);          /* 86164,09 s = 23 j 56 m 4,09 d */
+var TH0=-PI/2;                        /* Bumi mulai di bawah Matahari */
+var k=10;                             /* perbesaran gambar langkah orbit */
+var ds=0;                             /* waktu total saat tengah hari awal hari ini */
+var u=0;                              /* detik sejak tengah hari terakhir: 0, TSID, atau TSOL saat diam */
+var days=0, busy=false;
+var sx={k:'init',a:[]};
+function stText(){ var v=D[sx.k]; return typeof v==='function' ? v.apply(D,sx.a) : v; }
+function say(key){ sx={k:key,a:[].slice.call(arguments,1)}; $('status').textContent=stText(); }
+function fmt(v,d){ return v.toLocaleString(D.loc,{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function pad(n){ return (n<10?'0':'')+n; }
+function hms(s){ s=Math.round(s); return D.hmsF(Math.floor(s/3600),pad(Math.floor(s%3600/60)),pad(s%60)); }
+/* sudut orbit yang digambar (diperbesar k kali) pada waktu total t */
+function thD(t){ return TH0+k*TAU*t/TYR; }
+/* putaran yang digambar sejak tengah hari: 360° tepat saat TSID, lalu tambahan sebesar langkah orbit yang digambar */
+function spin(x){ return x<=TSID ? TAU*x/TSID : TAU+k*TAU*TSOL/TYR*(x-TSID)/(TSOL-TSID); }
+
+function render(){
+  $('tV').textContent=hms(u);
+  $('rV').textContent=fmt(360*u/TSID,3)+'°';
+  $('oV').textContent=fmt(360*u/TYR,3)+'°';
+  $('dV').textContent=days.toLocaleString(D.loc);
+}
+function sync(){
+  var canStart=!busy&&(u===0||u===TSOL);
+  $('bSid').disabled=!canStart; $('bDay').disabled=!canStart;
+  $('bSol').disabled=busy||u!==TSID;
+  $('bRes').disabled=busy;
+}
+function newDay(){ if(u===TSOL){ ds+=TSOL; u=0; } }
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function run(segs,done){
+  var i=0, t0=null, from=u;
+  busy=true; sync();
+  function step(ts){
+    var s=segs[i];
+    if(t0===null){ t0=ts; from=u; }
+    var p=(reduce||!s.dur)?1:Math.min(1,(ts-t0)/s.dur);
+    u=from+(s.to-from)*p;
+    if(p>=1){
+      u=s.to; i++; t0=null;
+      if(i>=segs.length){ busy=false; done(); render(); draw(); sync(); return; }
+    }
+    render(); draw(); requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+$('bSid').addEventListener('click',function(){ newDay(); run([{to:TSID,dur:5000}],function(){ say('sidS'); }); });
+$('bSol').addEventListener('click',function(){ run([{to:TSOL,dur:1800}],function(){ days++; say('solF',days); }); });
+$('bDay').addEventListener('click',function(){ newDay(); run([{to:TSID,dur:5000},{to:TSOL,dur:1800}],function(){ days++; say('dayF',days); }); });
+$('bRes').addEventListener('click',function(){ ds=0; u=0; days=0; render(); draw(); sync(); say('resS'); });
+function renderSeg(){ [].forEach.call($('seg').children,function(b){ b.setAttribute('aria-pressed',String(+b.getAttribute('data-k')===k)); }); }
+[].forEach.call($('seg').children,function(b){ b.addEventListener('click',function(){ k=+b.getAttribute('data-k'); renderSeg(); draw(); }); });
+
+/* ===== KUIS: hasil tampil tepat di bawah kuis ===== */
+var qx=null;
+function qSay(key){ var keep=sx; sx={k:key,a:[].slice.call(arguments,1)}; qx={s:sx,ok:key==='qOk'?true:(key==='qW'?false:null)}; sx=keep; qRender(); }
+function qRender(){
+  var e=$('qRes'); if(!qx){ e.textContent=''; e.className='qres'; return; }
+  var keep=sx; sx=qx.s; var t=stText(); sx=keep;
+  e.textContent=(qx.ok===true?'✓ ':qx.ok===false?'✗ ':'')+t;
+  e.className='qres'+(qx.ok===true?' ok':qx.ok===false?' bad':'');
+}
+$('bQ').addEventListener('click',function(){
+  var v=parseFloat(($('q').value||'').trim().replace(',','.').replace(/[^\d.]/g,''));
+  if(isNaN(v)) qSay('qE'); else if(v>=116&&v<=120) qSay('qOk'); else qSay('qW',v.toLocaleString(D.loc,{maximumFractionDigits:2}));
+});
+$('q').addEventListener('keydown',function(e){ if(e.key==='Enter') $('bQ').click(); });
+
+/* ===== GAMBAR (sudut matematis: berlawanan jarum jam, dilihat dari atas Kutub Utara) ===== */
+var cv=$('cv'), cx=cv.getContext('2d'), W=0, H=0;
+var BG=[], seed=7;
+function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+for(var b=0;b<110;b++) BG.push({x:rnd(),y:rnd(),s:rnd()<0.15?1.6:1,a:0.25+rnd()*0.5});
+function size(){ var dpr=Math.min(2,window.devicePixelRatio||1); W=cv.clientWidth; H=cv.clientHeight; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cx.setTransform(dpr,0,0,dpr,0,0); }
+window.addEventListener('resize',function(){ size(); draw(); });
+function angDiff(a,b){ var d=(a-b)%TAU; if(d>PI) d-=TAU; if(d<-PI) d+=TAU; return Math.abs(d); }
+function toEdge(x,y,a){
+  var dx=Math.cos(a), dy=-Math.sin(a), t=1e9, m=16;
+  if(dx>1e-9) t=Math.min(t,(W-m-x)/dx); if(dx<-1e-9) t=Math.min(t,(m-x)/dx);
+  if(dy>1e-9) t=Math.min(t,(H-m-y)/dy); if(dy<-1e-9) t=Math.min(t,(m-y)/dy);
+  return t;
+}
+function line(x1,y1,x2,y2,col,w,dash){ cx.save(); cx.strokeStyle=col; cx.lineWidth=w; cx.setLineDash(dash||[]); cx.beginPath(); cx.moveTo(x1,y1); cx.lineTo(x2,y2); cx.stroke(); cx.restore(); }
+function sparkle(x,y,r,col){
+  cx.save(); cx.fillStyle=col; cx.beginPath();
+  for(var i=0;i<8;i++){ var a=i*PI/4, rr=i%2?r*0.3:r; cx.lineTo(x+rr*Math.cos(a),y-rr*Math.sin(a)); }
+  cx.closePath(); cx.fill(); cx.restore();
+}
+function label(t,x,y,col,align){ cx.fillStyle=col; cx.textAlign=align||'center'; cx.fillText(t,x,y); }
+function draw(){
+  if(!W) return;
+  cx.clearRect(0,0,W,H);
+  BG.forEach(function(p){ cx.fillStyle='rgba(226,232,240,'+p.a+')'; cx.fillRect(p.x*W,p.y*H,p.s,p.s); });
+  var sX=W/2, sY=H/2+10, Ro=Math.min(W,H)*0.34, R=Math.max(16,Math.min(26,Math.min(W,H)*0.055));
+  var th=thD(ds+u), eX=sX+Ro*Math.cos(th), eY=sY-Ro*Math.sin(th);
+  var sunDir=th+PI, starDir=thD(ds)+PI, psi=starDir+spin(u);
+  cx.font='600 12px ui-sans-serif,system-ui,sans-serif'; cx.textBaseline='middle';
+
+  /* orbit */
+  cx.save(); cx.strokeStyle='rgba(148,163,184,.35)'; cx.setLineDash([3,6]); cx.beginPath(); cx.arc(sX,sY,Ro,0,TAU); cx.stroke(); cx.restore();
+  label(D.orbC,14,H-16,'rgba(148,163,184,.85)','left');
+
+  /* garis ke bintang jauh (arah tetap sepanjang hari ini) */
+  var tE=toEdge(eX,eY,starDir), stX=eX+tE*Math.cos(starDir), stY=eY-tE*Math.sin(starDir);
+  var onStar=angDiff(psi,starDir)<0.004;
+  line(eX+(R+4)*Math.cos(starDir),eY-(R+4)*Math.sin(starDir),stX,stY,onStar?'rgba(147,197,253,.95)':'rgba(147,197,253,.5)',onStar?2:1.2,[2,5]);
+  sparkle(stX,stY,onStar?9:7,'#bfdbfe');
+  var lx=stX-18*Math.cos(starDir)+(Math.cos(starDir)>=0?-8:8), ly=stY+18*Math.sin(starDir);
+  label(D.starC,lx,ly,'#bfdbfe',Math.cos(starDir)>=0?'right':'left');
+
+  /* garis ke Matahari */
+  var onSun=angDiff(psi,sunDir)<0.004;
+  line(eX+(R+4)*Math.cos(sunDir),eY-(R+4)*Math.sin(sunDir),sX-24*Math.cos(sunDir),sY+24*Math.sin(sunDir),onSun?'rgba(251,191,36,.95)':'rgba(251,191,36,.55)',onSun?2:1.2,[6,5]);
+
+  /* Matahari */
+  var g=cx.createRadialGradient(sX,sY,4,sX,sY,40);
+  g.addColorStop(0,'rgba(253,224,71,1)'); g.addColorStop(0.45,'rgba(251,146,60,.9)'); g.addColorStop(1,'rgba(251,146,60,0)');
+  cx.fillStyle=g; cx.beginPath(); cx.arc(sX,sY,40,0,TAU); cx.fill();
+  cx.fillStyle='#fde68a'; cx.beginPath(); cx.arc(sX,sY,16,0,TAU); cx.fill();
+  label(D.sunC,sX+(Math.cos(sunDir)>0?-44:44),sY+30,'#fde68a');
+
+  /* sudut antara bintang dan Matahari */
+  var gap=angDiff(sunDir,starDir);
+  if(gap>0.01){
+    cx.save(); cx.strokeStyle='rgba(251,191,36,.8)'; cx.lineWidth=1.5; cx.beginPath();
+    cx.arc(eX,eY,R+20,-sunDir,-starDir); cx.stroke(); cx.restore();
+  }
+
+  /* Bumi: sisi siang menghadap Matahari */
+  cx.fillStyle='#1e293b'; cx.beginPath(); cx.arc(eX,eY,R,0,TAU); cx.fill();
+  cx.fillStyle='#3b82f6'; cx.beginPath(); cx.arc(eX,eY,R,-sunDir-PI/2,-sunDir+PI/2); cx.closePath(); cx.fill();
+  cx.strokeStyle='rgba(191,219,254,.6)'; cx.lineWidth=1; cx.beginPath(); cx.arc(eX,eY,R,0,TAU); cx.stroke();
+  cx.fillStyle='#e2e8f0'; cx.beginPath(); cx.arc(eX,eY,2,0,TAU); cx.fill();   /* Kutub Utara */
+
+  /* Anda di khatulistiwa, dengan arah zenit */
+  var col=onSun?'#fbbf24':onStar?'#93c5fd':'#f8fafc';
+  var px=eX+R*Math.cos(psi), py=eY-R*Math.sin(psi), zx=eX+(R+30)*Math.cos(psi), zy=eY-(R+30)*Math.sin(psi);
+  line(px,py,zx,zy,col,2.5);
+  cx.fillStyle=col; cx.beginPath(); cx.arc(px,py,4.5,0,TAU); cx.fill();
+  label(D.youC,eX+(R+44)*Math.cos(psi),eY-(R+44)*Math.sin(psi),col);
+
+  /* jam */
+  cx.font='700 15px ui-monospace,Menlo,monospace';
+  label(hms(u),14,20,'#f8fafc','left');
+  cx.font='600 12px ui-monospace,Menlo,monospace';
+  label('×'+k,14,40,'rgba(148,163,184,.9)','left');
+}
+function onLang(){ render(); draw(); $('status').textContent=stText(); qRender(); }
+size(); renderSeg(); render(); sync();
+
+/* ===== 3. CORE: jangan diubah (sama di semua halaman) ===== */
+var ORDER=['en','id','zh-Hans','zh-Hant','ja'];
+var code='en';
+function setLang(c,save){
+  if(!T[c]) c='en';
+  code=c; D=T[c];
+  document.documentElement.lang=D.lang;
+  document.title=D.title;
+  var md=document.getElementById('metaDesc'); if(md) md.setAttribute('content',D.desc);
+  [].forEach.call(document.querySelectorAll('[data-i]'),function(e){ e.textContent=D[e.getAttribute('data-i')]; });
+  [].forEach.call(document.querySelectorAll('[data-h]'),function(e){ e.innerHTML=D[e.getAttribute('data-h')]; });
+  [].forEach.call(document.querySelectorAll('[data-l]'),function(e){ e.setAttribute('aria-label',D[e.getAttribute('data-l')]); });
+  var ls=document.getElementById('langSel'); if(ls){ ls.value=c; ls.setAttribute('lang',D.lang); }
+  onLang();
+  if(save){ try{ localStorage.setItem('edu-lang',c); }catch(e){} }
+}
+(function(){
+  var s=document.createElement('select');
+  s.id='langSel'; s.setAttribute('aria-label','Language');
+  ORDER.forEach(function(c){
+    var o=document.createElement('option');
+    o.value=c; o.textContent=T[c].name; o.setAttribute('lang',T[c].lang);
+    s.appendChild(o);
+  });
+  s.addEventListener('change',function(){ setLang(s.value,true); });
+  document.getElementById('lang').appendChild(s);
+})();
+var startLang='en';
+try{ var q=/[?&]lang=([\w-]+)/.exec(location.search); startLang=(q&&q[1])||localStorage.getItem('edu-lang')||'en'; }catch(e){}
+setLang(startLang,false);
+})();
+</script>
+</body>
+</html>
